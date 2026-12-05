@@ -1,5 +1,3 @@
-from NextTokenLine import next_token_line# **Visualización de Logs Player/Stage**
- 
 ## Trayectoria odométrica y lecturas láser de un robot móvil en Python y MATLAB
  
 ![Python](https://img.shields.io/badge/Python-3.14-blue?logo=python&logoColor=white)
