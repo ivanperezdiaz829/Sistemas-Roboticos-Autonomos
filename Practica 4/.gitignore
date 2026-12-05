@@ -1,0 +1,16 @@
+# Logs de las comparativas: se ignora todo su contenido (logs .log, etc.),
+# Se conserva la estructura de carpetas gracias a los ficheros .gitkeep
+Logs/**
+!Logs/**/
+!Logs/**/.gitkeep
+ 
+# Resultados de las ejecuciones (CSV, imágenes...): mismo criterio.
+Resultados/**
+!Resultados/**/
+!Resultados/**/.gitkeep
+
+# Entorno virtual y ficheros generados por Python
+.venv/
+__pycache__/
+*.pyc
+ 
