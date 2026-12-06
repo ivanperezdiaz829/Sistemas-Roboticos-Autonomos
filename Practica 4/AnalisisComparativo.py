@@ -386,7 +386,7 @@ def run_comparative(comparative_dir, results_dir, initial_robot_angle_rad):
 if __name__ == "__main__":
     project_dir = Path(__file__).resolve().parent
     logs_root_dir = project_dir / "Logs"
-    results_root_dir = project_dir / "Resultados" / "Comparativa_1" # Modificar por la comparativa deseada
+    results_root_dir = project_dir / "Resultados" # Modificar por la comparativa deseada
 
     # Ángulo inicial: debe ser EL MISMO en todos los logs
     initial_robot_angle_rad = np.radians(45)
