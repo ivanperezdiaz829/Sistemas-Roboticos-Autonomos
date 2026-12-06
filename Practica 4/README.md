@@ -18,7 +18,7 @@ Esta práctica lee ficheros de log generados por **Player/Stage** y permite:
 
    Ambas se rotan un ángulo inicial `th0` para alinearlas con el sistema de referencia deseado.
 
-2. **Comparar dos algoritmos de evitación de obstáculos** (`AnalisisComparativo.py`): cada algoritmo se ejecuta 5 veces (5 logs). El script normaliza las pruebas, promedia las 5 ejecuciones de cada algoritmo y compara la media global de A con la de B, obteniendo una tabla de métricas (en terminal y CSV) y gráficas de trayectorias, velocidades, aceleraciones y distancia al obstáculo más cercano.
+2. **Comparar dos algoritmos de evitación de obstáculos** (`AnalisisComparativo.py`): cada algoritmo se ejecuta 5 veces (5 logs). El script normaliza las pruebas, promedia las 5 ejecuciones de cada algoritmo y compara la media global de A con la de B, obteniendo una tabla de métricas (en terminal y CSV) y gráficas de trayectorias, velocidades, aceleraciones y distancia al obstáculo más cercano. Además genera, como resultados generales, dos figuras 3D por comparativa (espacio-tiempo y láser en el tiempo).
 
 El código de visualización está disponible en dos versiones equivalentes; la comparativa solo está en Python:
 
@@ -32,7 +32,7 @@ El código de visualización está disponible en dos versiones equivalentes; la 
 * **`NextTokenLine`:** busca la siguiente línea del log que contiene un token (`laser` o `position2d`).
 * **`ExtractPathScans`:** recorre el log y devuelve la trayectoria (`time, x, y, th, vx, vy, vth`) y los scans láser (`x{i}, y{i}`).
 * **`ShowPlayerStageLog`:** llama a las anteriores y dibuja el resultado.
-* **`AnalisisComparativo`:** carga los 5 logs de cada algoritmo con `ExtractPathScans`, los normaliza, calcula media y desviación típica entre ejecuciones y genera tabla, CSVs y gráficas.
+* **`AnalisisComparativo`:** carga los 5 logs de cada algoritmo con `ExtractPathScans`, los normaliza, calcula media y desviación típica entre ejecuciones y genera tabla, CSVs y gráficas, incluidas las figuras 3D (lee los logs de `writelog` con su propio lector y no necesita más módulos que `ExtractPathScans` y `NextTokenLine`).
 
 ## Estructura del proyecto
 
@@ -53,11 +53,15 @@ Practica 4/
 │   ├── NextTokenLine.py
 │   └── ShowPlayerStageLog.py
 └── Resultados/                       (se crea solo al ejecutar la comparativa)
-    └── Comparativa_1/
-        ├── metricas_comparativa.csv
-        ├── metricas_por_ejecucion.csv
-        ├── trayectorias.png
-        └── series_temporales.png
+    ├── Comparativa_1/
+    │   ├── metricas_comparativa.csv
+    │   ├── metricas_por_ejecucion.csv
+    │   ├── trayectorias.png
+    │   └── series_temporales.png
+    └── General/
+        └── Comparativa_1/
+            ├── 3d_espacio_tiempo.png
+            └── 3d_laser_tiempo.png
 ```
 
 ## Instalación y Uso
@@ -230,6 +234,7 @@ Se pueden indicar varias comparativas separadas por espacios. Cada una se proces
 | `metricas_por_ejecucion.csv` | `Resultados/<comparativa>/` | Una fila por ejecución (10 en total) con todas las métricas y una columna que indica si el robot se movió (1) o no (0) |
 | `trayectorias.png` | `Resultados/<comparativa>/` | Trayectorias individuales y trayectoria media |
 | `series_temporales.png` | `Resultados/<comparativa>/` | Cinco gráficas temporales con media ± desviación típica |
+| `3d_espacio_tiempo.png`, `3d_laser_tiempo.png` | `Resultados/General/<comparativa>/` | Figuras 3D de la comparativa (resultados generales) |
 
 Los CSV están codificados en UTF-8 con BOM para que Excel y LibreOffice muestren bien tildes y símbolos, y los valores van redondeados a 4 decimales. Si al abrirlos todo aparece en una sola columna, selecciona la coma como separador. `metricas_comparativa.csv` es la tabla para el informe, y `metricas_por_ejecucion.csv` sirve para ver si alguna ejecución se aleja mucho de las demás.
 
@@ -249,6 +254,25 @@ Las líneas finas y transparentes son las 5 ejecuciones de cada algoritmo, y la 
 | Distancia al obstáculo más cercano [m] | Mínimo de las lecturas láser en cada instante | La línea discontinua marca la distancia de seguridad (0,5 m). Por debajo, el robot está demasiado cerca. |
 
 Los huecos en la curva de distancia significan que no había ningún obstáculo dentro del alcance del láser.
+
+### Resultados generales: figuras 3D
+
+Para cada comparativa, el script genera dos figuras 3D en `Resultados/General/<comparativa>/`. Se calculan dentro de `AnalisisComparativo.py` a partir de los mismos logs (los 5 de cada algoritmo) y con la misma normalización: t = 0 cuando el robot arranca, recorte al tramo de movimiento y, si el robot no se mueve en un log, uso del log completo. En la primera, cada algoritmo tiene su panel y un tercer panel superpone ambos con su media; en la segunda, cada algoritmo tiene su panel.
+
+**`3d_espacio_tiempo.png`: trayectoria en el espacio-tiempo (x, y, t)**
+* El color de la curva es la distancia al obstáculo más cercano: rojo, cerca; verde, lejos.
+* Las cruces negras marcan los instantes por debajo de la distancia de seguridad.
+* La sombra gris del suelo es la trayectoria 2D clásica.
+* Cuanto más vertical es la curva, más lento avanza el robot.
+
+**`3d_laser_tiempo.png`: lecturas del láser en el tiempo (ángulo, t, cercanía)**
+* Una superficie por algoritmo, de una ejecución representativa (la de duración mediana).
+* La altura es la cercanía (rango máximo visible menos la lectura): los obstáculos aparecen como montañas, y cuanto más alta la cresta, más cerca está el obstáculo.
+* La línea cian marca el obstáculo más cercano en cada barrido y el plano azul claro la distancia de seguridad: lo que lo atraviesa está más cerca de ella.
+
+Las ventanas son interactivas: se pueden girar con el ratón. Las figuras se guardan con la vista por defecto, y el color de cada algoritmo es el mismo que en las gráficas 2D. Se abren al terminar cada comparativa; se pueden desactivar con `SHOW_3D_FIGURES = False`, y entonces solo se guardan las imágenes.
+
+Estas figuras usan las posiciones tal como las publica el log, sin la rotación del ángulo inicial `initial_robot_angle_rad` que sí se aplica a las trayectorias 2D, por lo que los ejes x e y no coinciden con los de `trayectorias.png`.
 
 ### Qué significa cada fila de la tabla
 
@@ -276,15 +300,16 @@ Están al principio de `AnalisisComparativo.py`:
 | Constante | Valor por defecto | Función |
 | :--- | :--- | :--- |
 | `RUNS_PER_ALGORITHM` | 5 | Número de logs (ejecuciones) que debe tener cada algoritmo. |
-| `TIME_STEP_S` | 0.1 | Paso de la malla temporal común [s]. |
-| `LINEAR_SPEED_MOVING_THRESHOLD` | 0.02 | Velocidad lineal a partir de la cual se considera que el robot se mueve [m/s]. |
-| `ANGULAR_SPEED_MOVING_THRESHOLD` | 0.02 | Velocidad angular a partir de la cual se considera que el robot se mueve [rad/s]. |
-| `SAFETY_DISTANCE_M` | 0.5 | Distancia de seguridad usada en la gráfica y en la métrica de riesgo [m]. |
-| `SMOOTHING_WINDOW_S` | 0.5 | Ventana de suavizado antes de derivar la velocidad [s]. |
+| `TIME_STEP_SECS` | 0.1 | Paso de la malla temporal común [s]. |
+| `LINEAR_SPEED_MOVING` | 0.02 | Velocidad lineal a partir de la cual se considera que el robot se mueve [m/s]. |
+| `ANGULAR_SPEED_MOVING` | 0.02 | Velocidad angular a partir de la cual se considera que el robot se mueve [rad/s]. |
+| `SAFETY_DISTANCE_METERS` | 0.5 | Distancia de seguridad usada en la gráfica y en la métrica de riesgo [m]. |
+| `SMOOTHING_WINDOW_SECS` | 0.5 | Ventana de suavizado antes de derivar la velocidad [s]. |
+| `SHOW_3D_FIGURES` | `True` | Abre las figuras 3D en ventanas interactivas (si es `False`, solo se guardan). |
 
 ### Limitaciones
 
-* Los logs de `writelog` solo guardan los datos del robot. Las velocidades que se representan son las **odométricas** (medidas), no las comandadas por el algoritmo. En simulación las siguen de cerca, pero no son idénticas.
+* Los logs de `writelog` solo guardan los datos del robot, no las órdenes que envía el algoritmo. Las velocidades que se representan son las que el simulador publica en `position2d`; en Stage equivalen a la velocidad comandada, aunque este fichero no registra las órdenes directamente.
 * La media temporal se hace instante a instante, así que si las ejecuciones tienen duraciones muy distintas, el tramo final de la curva media refleja sobre todo a las ejecuciones más largas, completadas con el robot parado en las demás.
 * Si el robot no se mueve en un log, esa ejecución cuenta igualmente en la media usando el log completo. Esto afecta a las medias de duración, velocidades, aceleraciones y distancias, y puede alejarlas del comportamiento típico del algoritmo. La eficiencia de trayectoria no se puede calcular en esa ejecución (no hay recorrido) y se excluye de su media. Conviene revisar la columna de movimiento de `metricas_por_ejecucion.csv` para saber qué ejecuciones están en este caso.
 * Con solo 5 ejecuciones por algoritmo, la desviación típica es una estimación aproximada de la variabilidad real.
@@ -300,8 +325,10 @@ Cada lectura de posición va seguida de un scan láser, a 10 Hz en el log de eje
 
 ## Posibles problemas
 
+* **`ModuleNotFoundError`:** `ExtractPathScans.py` y `NextTokenLine.py` deben estar en `PlayerStagePythonCode/`, y `AnalisisComparativo.py` en la raíz del proyecto, junto a esa carpeta.
 * **`ERROR en Comparativa_N: Algoritmo X: se esperaban 5 logs y hay N`:** la subcarpeta de ese algoritmo no tiene exactamente 5 logs `.log`. Añade o quita logs, o cambia `RUNS_PER_ALGORITHM`.
 * **`ERROR ... se necesitan al menos dos carpetas de algoritmo`:** la comparativa debe tener al menos dos subcarpetas (`Algoritmo_A`, `Algoritmo_B`).
+* **`AVISO: no se pudieron generar las figuras 3D de Comparativa_N: ...`:** no se encontraron datos de `position2d` o de `laser` en uno de los logs (el mensaje incluye su nombre). Las demás salidas de la comparativa ya se han guardado.
 * **`AVISO: nombre_del_log.log (...): el robot no se mueve`:** ese log no contiene movimiento por encima de los umbrales. No es un error: se usa el log completo y la ejecución cuenta en la media. Si es una grabación vacía o de prueba y no quieres que cuente, quítala de la carpeta del algoritmo, o ajusta los umbrales de movimiento.
 * **No se abre la ventana de la gráfica:** en Ubuntu/Debian es necesario instalar el soporte de interfaz con `sudo apt install python3-tk`.
 * **`externally-managed-environment` al hacer `pip install`:** se resuelve usando el entorno virtual.
